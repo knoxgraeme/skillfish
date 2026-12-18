@@ -131,6 +131,84 @@ name: Only Name
       description: 'CRLF test',
     });
   });
+
+  it('parses folded block scalar descriptions (issue #91)', () => {
+    const content = `---
+name: pdf
+description: >
+  Extract text from PDFs
+  and fill forms.
+---`;
+    expect(parseFrontmatter(content)).toEqual({
+      name: 'pdf',
+      description: 'Extract text from PDFs and fill forms.',
+    });
+  });
+
+  it('parses folded block scalars with chomping indicators', () => {
+    const content = `---
+description: >-
+  Extract text from PDFs
+  and fill forms.
+name: pdf
+---`;
+    expect(parseFrontmatter(content)).toEqual({
+      name: 'pdf',
+      description: 'Extract text from PDFs and fill forms.',
+    });
+  });
+
+  it('keeps paragraph breaks in folded block scalars', () => {
+    const content = `---
+description: >
+  First paragraph
+  continues.
+
+  Second paragraph.
+---`;
+    expect(parseFrontmatter(content).description).toBe(
+      'First paragraph continues.\nSecond paragraph.',
+    );
+  });
+
+  it('parses literal block scalar descriptions', () => {
+    const content = `---
+name: pdf
+description: |
+  Extract text from PDFs
+  and fill forms.
+---`;
+    expect(parseFrontmatter(content)).toEqual({
+      name: 'pdf',
+      description: 'Extract text from PDFs\nand fill forms.',
+    });
+  });
+
+  it('parses block scalars with Windows line endings', () => {
+    const content =
+      '---\r\nname: pdf\r\ndescription: >\r\n  Extract text\r\n  from PDFs.\r\n---\r\n';
+    expect(parseFrontmatter(content)).toEqual({
+      name: 'pdf',
+      description: 'Extract text from PDFs.',
+    });
+  });
+
+  it('parses plain scalars continued on indented lines', () => {
+    const content = `---
+name: pdf
+description: Extract text from PDFs
+  and fill forms.
+---`;
+    expect(parseFrontmatter(content).description).toBe('Extract text from PDFs and fill forms.');
+  });
+
+  it('returns undefined for an empty block scalar', () => {
+    const content = `---
+name: pdf
+description: >
+---`;
+    expect(parseFrontmatter(content)).toEqual({ name: 'pdf' });
+  });
 });
 
 describe('deriveSkillName', () => {

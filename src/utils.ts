@@ -71,6 +71,71 @@ export function isGitTreeResponse(data: unknown): data is GitTreeResponse {
 }
 
 /**
+ * Extract a top-level scalar field from a YAML frontmatter block.
+ * Supports plain and quoted single-line values, plain values continued on
+ * indented lines, and block scalars (`>` folded, `|` literal, with optional
+ * chomping/indentation indicators such as `>-` or `|+`).
+ */
+function extractYamlField(yaml: string, key: string): string | undefined {
+  const lines = yaml.split(/\r?\n/);
+  const keyPattern = new RegExp(`^${key}:(.*)$`);
+  const index = lines.findIndex((line) => keyPattern.test(line));
+  if (index === -1) return undefined;
+
+  const rawValue = lines[index].match(keyPattern)?.[1]?.trim() ?? '';
+
+  // Collect following lines that belong to this value: indented lines or blank lines.
+  const continuation: string[] = [];
+  for (let i = index + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim() === '' || /^\s/.test(line)) {
+      continuation.push(line);
+    } else {
+      break;
+    }
+  }
+  // Trailing blank lines are not part of the value
+  while (continuation.length > 0 && continuation[continuation.length - 1].trim() === '') {
+    continuation.pop();
+  }
+
+  const blockMatch = rawValue.match(/^([>|])[+-]?\d*[+-]?(?:\s+#.*)?$/);
+  if (blockMatch) {
+    const indents = continuation
+      .filter((line) => line.trim() !== '')
+      .map((line) => line.match(/^\s*/)?.[0].length ?? 0);
+    if (indents.length === 0) return undefined;
+    const indent = Math.min(...indents);
+    const body = continuation.map((line) => line.slice(indent).trimEnd());
+
+    if (blockMatch[1] === '|') {
+      return body.join('\n').trim() || undefined;
+    }
+
+    // Folded: single newlines become spaces, blank lines become newlines
+    const folded = body
+      .join('\n')
+      .split(/\n{2,}/)
+      .map((paragraph) => paragraph.replace(/\n/g, ' '))
+      .join('\n');
+    return folded.trim() || undefined;
+  }
+
+  const quoteMatch = rawValue.match(/^(["'])(.*)\1$/);
+  if (quoteMatch) {
+    return quoteMatch[2].trim() || undefined;
+  }
+
+  // Plain scalar, possibly continued on more-indented lines
+  const parts = [rawValue, ...continuation.map((line) => line.trim())].filter(Boolean);
+  const value = parts
+    .join(' ')
+    .replace(/^["']|["']$/g, '')
+    .trim();
+  return value || undefined;
+}
+
+/**
  * Parse YAML frontmatter from SKILL.md content.
  * Extracts name and description fields with fallbacks.
  */
@@ -80,14 +145,8 @@ export function parseFrontmatter(content: string): { name?: string; description?
   if (!match) return {};
 
   const yaml = match[1];
-
-  // Extract name (handles quoted and unquoted values)
-  const nameMatch = yaml.match(/^name:\s*["']?(.+?)["']?\s*$/m);
-  const name = nameMatch?.[1]?.trim();
-
-  // Extract description (handles quoted and unquoted values)
-  const descMatch = yaml.match(/^description:\s*["']?(.+?)["']?\s*$/m);
-  const description = descMatch?.[1]?.trim();
+  const name = extractYamlField(yaml, 'name');
+  const description = extractYamlField(yaml, 'description');
 
   return { name, description };
 }
