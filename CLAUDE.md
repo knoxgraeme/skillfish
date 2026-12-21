@@ -130,6 +130,8 @@ Two distinct manifest files work together for skill tracking:
 
 **Removal logic** (`install.ts`): A skill is removed only if `source === 'manifest'` AND its key is NOT in the project manifest. This protects manually installed skills.
 
+**Updates:** `skillfish update` checks all tracked skills regardless of `source`. `skillfish install` only reinstalls when the source or ref in `skillfish.json` changes, so `update` is how unpinned manifest-managed skills pick up upstream changes. The `source` field is preserved when `update` reinstalls a skill.
+
 ## Adding Agent Support
 
 Add entry to `AGENT_CONFIGS` in `src/lib/agents.ts`:
