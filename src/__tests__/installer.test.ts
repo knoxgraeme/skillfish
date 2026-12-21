@@ -235,6 +235,35 @@ describe('installSkill', () => {
     expect(existsSync(join(tempDir, '.agent2/skills', 'test-skill', 'SKILL.md'))).toBe(true);
   });
 
+  // Regression: issue #93 — a skill name of '.' made --force replace the whole skills dir
+  it.each(['.', '..', '', 'a/b'])(
+    'refuses unsafe skill name %j and leaves other skills untouched',
+    async (badName) => {
+      const keepDir = join(tempDir, '.agent1/skills', 'keepme');
+      mkdirSync(keepDir, { recursive: true });
+      writeFileSync(join(keepDir, 'SKILL.md'), '# Keep me');
+
+      mockDownloadTemplate.mockImplementation(async (_source: string, options: { dir: string }) => {
+        mkdirSync(options.dir, { recursive: true });
+        writeFileSync(join(options.dir, 'SKILL.md'), '# Root Skill');
+        return { dir: options.dir, source: _source, url: 'https://github.com/owner/repo' };
+      });
+
+      const agents = [createMockAgent('Agent1', '.agent1/skills')];
+
+      const result = await installSkill('owner', 'repo', '.', badName, agents, {
+        force: true,
+        baseDir: tempDir,
+      });
+
+      expect(result.failed).toBe(true);
+      expect(result.failureReason).toContain('Invalid skill name');
+      expect(result.installed).toHaveLength(0);
+      expect(mockDownloadTemplate).not.toHaveBeenCalled();
+      expect(existsSync(join(keepDir, 'SKILL.md'))).toBe(true);
+    },
+  );
+
   it('skips existing skill without --force', async () => {
     // Pre-create the skill directory
     const existingDir = join(tempDir, '.agent1/skills', 'test-skill');

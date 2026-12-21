@@ -93,17 +93,25 @@ export function parseFrontmatter(content: string): { name?: string; description?
 }
 
 /**
+ * Check whether a name is safe to use as an installed skill directory name.
+ * The name must be a single path segment that resolves to a child of the
+ * agent's skills directory — never the directory itself ('.') or its parent ('..').
+ */
+export function isSafeSkillDirName(name: string): boolean {
+  if (!name || name === '.' || name === '..') return false;
+  return /^[\w.-]+$/.test(name);
+}
+
+/**
  * Derive skill name from path and repo name.
+ * Falls back to the repo name when the path points at the repository root
+ * (e.g. 'SKILL.md', '.', './') or its last segment is not a safe directory name.
  */
 export function deriveSkillName(skillPath: string, repoName: string): string {
-  if (skillPath === 'SKILL.md' || skillPath === './SKILL.md') {
-    return repoName;
-  }
-
-  const normalized = skillPath.replace(/\/SKILL\.md$/i, '');
+  const normalized = normalize(skillPath.replace(/\/?SKILL\.md$/i, '') || '.').replace(/\/+$/, '');
   const name = basename(normalized);
 
-  if (!/^[\w.-]+$/.test(name)) {
+  if (!isSafeSkillDirName(name)) {
     return repoName;
   }
 

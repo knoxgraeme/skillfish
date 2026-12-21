@@ -4,6 +4,7 @@ import {
   isGitTreeResponse,
   parseFrontmatter,
   deriveSkillName,
+  isSafeSkillDirName,
   toTitleCase,
   truncate,
   extractSkillPaths,
@@ -147,6 +148,47 @@ describe('deriveSkillName', () => {
 
   it('falls back to repo name for invalid folder names', () => {
     expect(deriveSkillName('skills/bad name with spaces', 'fallback-repo')).toBe('fallback-repo');
+  });
+
+  // Regression: issue #93 — `--path .` used '.' as the skill name and --force wiped the skills dir
+  it('returns repo name for paths that resolve to the repository root', () => {
+    expect(deriveSkillName('.', 'humanizer')).toBe('humanizer');
+    expect(deriveSkillName('./', 'humanizer')).toBe('humanizer');
+    expect(deriveSkillName('./.', 'humanizer')).toBe('humanizer');
+    expect(deriveSkillName('skills/..', 'humanizer')).toBe('humanizer');
+    expect(deriveSkillName('./SKILL.md', 'humanizer')).toBe('humanizer');
+  });
+
+  it('never returns "." or ".."', () => {
+    for (const p of ['.', '..', './', 'a/.', 'a/..', 'a/b/../..', 'a/./.']) {
+      const name = deriveSkillName(p, 'repo');
+      expect(name).not.toBe('.');
+      expect(name).not.toBe('..');
+    }
+  });
+
+  it('handles trailing slashes and ./ prefixes', () => {
+    expect(deriveSkillName('skills/foo/', 'repo')).toBe('foo');
+    expect(deriveSkillName('./skills/foo', 'repo')).toBe('foo');
+  });
+});
+
+describe('isSafeSkillDirName', () => {
+  it('accepts normal skill names', () => {
+    expect(isSafeSkillDirName('humanizer')).toBe(true);
+    expect(isSafeSkillDirName('my_skill.v2')).toBe(true);
+  });
+
+  it('rejects names that would target the skills dir or its parent', () => {
+    expect(isSafeSkillDirName('')).toBe(false);
+    expect(isSafeSkillDirName('.')).toBe(false);
+    expect(isSafeSkillDirName('..')).toBe(false);
+  });
+
+  it('rejects names containing path separators', () => {
+    expect(isSafeSkillDirName('a/b')).toBe(false);
+    expect(isSafeSkillDirName('../x')).toBe(false);
+    expect(isSafeSkillDirName('a\\b')).toBe(false);
   });
 });
 

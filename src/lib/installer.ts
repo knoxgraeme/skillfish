@@ -11,6 +11,7 @@ import { downloadTemplate } from 'giget';
 import { getAgentSkillDir, type Agent } from './agents.js';
 import { getGitHubToken, hasGitHubToken } from './auth.js';
 import { SKILL_FILENAME } from './github.js';
+import { isSafeSkillDirName } from '../utils.js';
 import {
   writeManifest,
   type SkillManifest,
@@ -151,6 +152,14 @@ export async function installSkill(
   };
 
   const { force, baseDir, branch, sha, ref, source } = options;
+
+  // Security: the skill name becomes a directory under each agent's skills dir.
+  // Names like '.' or '..' would make --force replace the skills dir itself (or its parent).
+  if (!isSafeSkillDirName(skillName)) {
+    result.failed = true;
+    result.failureReason = `Invalid skill name: "${skillName}"`;
+    return result;
+  }
 
   const tmpDir = join(homedir(), '.cache', 'skillfish', `${owner}-${repo}-${randomUUID()}`);
   mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
