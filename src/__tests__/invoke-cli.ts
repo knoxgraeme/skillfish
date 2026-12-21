@@ -20,14 +20,20 @@ export interface CliResult {
  * Invoke the CLI with the given arguments.
  *
  * @param args - Command line arguments
+ * @param options - Optional overrides (extra environment variables, working directory)
  * @returns CliResult with exit code, stdout, and stderr
  */
-export function invokeCli(args: string[]): CliResult {
+export function invokeCli(
+  args: string[],
+  options: { env?: NodeJS.ProcessEnv; cwd?: string } = {},
+): CliResult {
   try {
     // Use execFileSync with array args to prevent shell injection
     const stdout = execFileSync('npx', ['tsx', CLI_PATH, ...args], {
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'pipe'],
+      env: options.env ? { ...process.env, ...options.env } : undefined,
+      cwd: options.cwd,
     });
     return { exitCode: 0, stdout, stderr: '' };
   } catch (error: unknown) {
