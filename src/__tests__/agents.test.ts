@@ -205,6 +205,17 @@ describe('agents.ts', () => {
       expect(detected[0].name).toBe('Claude Code');
     });
 
+    it.each([
+      ['global', '/home/user'],
+      ['project', '/project'],
+    ] as const)('detects Rovo Dev CLI in the %s scope', (scope, base) => {
+      mockExistsSync.mockImplementation((path: string) => path === `${base}/.rovodev`);
+
+      const detected = getDetectedAgentsForLocation(scope, '/project');
+      expect(detected.map((agent) => agent.name)).toEqual(['Rovo Dev CLI']);
+      expect(getAgentSkillDir(detected[0], base)).toBe(`${base}/.rovodev/skills`);
+    });
+
     it('detects project agents with location=project', () => {
       mockExistsSync.mockImplementation((path: string) => {
         return path === '/project/.claude';

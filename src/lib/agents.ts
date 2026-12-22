@@ -89,6 +89,12 @@ export const AGENT_CONFIGS: readonly AgentConfig[] = [
     cwdPaths: ['.roo'],
   },
   {
+    name: 'Rovo Dev CLI',
+    dir: '.rovodev/skills',
+    homePaths: ['.rovodev'],
+    cwdPaths: ['.rovodev'],
+  },
+  {
     name: 'Kiro CLI',
     dir: '.kiro/skills',
     homePaths: ['.kiro'],

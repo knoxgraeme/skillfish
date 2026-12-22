@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-skillfish is a CLI tool that installs AI agent skills from GitHub repositories. It supports 17+ AI agents including Claude Code, Cursor, Windsurf, Codex, Copilot, Gemini CLI, and others. Skills are markdown files (SKILL.md) that provide instructions to AI agents.
+skillfish is a CLI tool that installs AI agent skills from GitHub repositories. It supports 34 AI agents including Claude Code, Cursor, Windsurf, Codex, Copilot, Gemini CLI, and Rovo Dev CLI. Skills are markdown files (SKILL.md) that provide instructions to AI agents.
 
 ## Commands
 
